@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -94,6 +94,12 @@
       <label>Auto-park PRs with labels matching <small>(regex, case-insensitive)</small>
         <input type="text" id="setParkLabels" spellcheck="false">
       </label>
+      <label>Sort cards by
+        <select id="setSort">
+          <option value="updated">Last updated (newest first)</option>
+          <option value="priority">Priority (longest waiting first, my PRs by action needed)</option>
+        </select>
+      </label>
       <label>Notes storage
         <select id="setNotes">
           <option value="gist">Secret gist (syncs across devices)</option>
@@ -109,6 +115,6 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

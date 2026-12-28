@@ -4,7 +4,7 @@
 const API = 'https://api.github.com';
 const NOTES_FILE = 'pr-dashboard-notes.json';
 const LS = { showHidden: 'prdash.showHidden', settings: 'prdash.settings', notes: 'prdash.notes', gistId: 'prdash.gistId', cache: 'prdash.cache', tab: 'prdash.tab' };
-const DEFAULTS = { token: '', notesToken: '', filter: '', includeTeams: false, parkLabels: 'on-hold|freeze|blocked|do not merge', notesSync: 'gist', refreshMin: 5 };
+const DEFAULTS = { token: '', notesToken: '', filter: '', includeTeams: false, parkLabels: 'on-hold|freeze|blocked|do not merge', notesSync: 'gist', sort: 'updated', refreshMin: 5 };
 
 const COLS = [
   { id: 'review',   title: 'Needs review',      short: 'Review',    hint: 'not reviewed yet' },
@@ -140,8 +140,14 @@ function categorize(prs, notes, s, today = todayStr()) {
     pr.col = pr.hidden ? 'hidden' : pr.park ? 'parked' : pr.base;
     out[pr.col].push(pr);
   }
+  if ((s.sort || 'updated') === 'updated') {
+    // Most recently updated first, in every column.
+    for (const list of Object.values(out)) list.sort((a, b) => b.updatedAt - a.updatedAt);
+    return out;
+  }
+  // 'priority': longest-waiting first, my PRs grouped by what needs action.
   const mineRank = (p) => (mineAction(p).length ? 0 : readyToMerge(p) ? 1 : p.isDraft ? 3 : 2);
-  out.review.sort((a, b) => a.createdAt - b.createdAt);              // oldest first
+  out.review.sort((a, b) => a.createdAt - b.createdAt);
   out.rereview.sort((a, b) => a.updatedAt - b.updatedAt);
   out.mine.sort((a, b) => mineRank(a) - mineRank(b) || b.updatedAt - a.updatedAt);
   out.waiting.sort((a, b) => a.myLastAt - b.myLastAt);
@@ -560,6 +566,7 @@ if (typeof document !== 'undefined') (function app() {
     $('setTeams').checked = settings.includeTeams;
     $('setParkLabels').value = settings.parkLabels;
     $('setNotes').value = settings.notesSync;
+    $('setSort').value = settings.sort || 'updated';
     $('settingsDialog').showModal();
   }
   $('settingsBtn').addEventListener('click', openSettings);
@@ -569,7 +576,7 @@ if (typeof document !== 'undefined') (function app() {
     const notesTok = $('setNotesToken').value.trim();
     if (token !== settings.token) st.login = null;
     if (notesTok !== settings.notesToken || token !== settings.token) localStorage.removeItem(LS.gistId);
-    settings = { ...settings, token, notesToken: notesTok, filter: $('setFilter').value.trim(), includeTeams: $('setTeams').checked, parkLabels: $('setParkLabels').value.trim(), notesSync: $('setNotes').value };
+    settings = { ...settings, token, notesToken: notesTok, filter: $('setFilter').value.trim(), includeTeams: $('setTeams').checked, parkLabels: $('setParkLabels').value.trim(), notesSync: $('setNotes').value, sort: $('setSort').value };
     writeJSON(LS.settings, settings);
     $('settingsDialog').close();
     if (DEMO && token) { location.href = location.pathname; return; }

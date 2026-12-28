@@ -7,13 +7,15 @@ Static HTML/JS, no build step, no server, no third-party scripts. Try it with fa
 
 | Column | Rule |
 |---|---|
-| **Needs review** | You're a requested reviewer and haven't reviewed yet (oldest first) |
+| **Needs review** | You're a requested reviewer and haven't reviewed yet |
 | **Re-review** | Review re-requested, **or** the author pushed new commits / replied since your last review (merge-from-main commits are ignored; after you *approved*, new commits alone don't count) |
 | **My PRs** | Yours. Action items first: changes requested, CI failing, merge conflict, threads awaiting your reply, then *ready to merge* |
 | **Waiting on author** | You reviewed and nothing new has happened |
 | **Parked** | You parked it with a note (optionally until a date), or it has a label matching `on-hold\|freeze\|blocked\|do not merge` (editable in ⚙) |
 
 A parked PR returns to its normal column on its *resume on* date. If something happens while it's parked, it shows an **Activity since parked** badge.
+
+Cards are sorted by **last updated, newest first**. Switch to *Priority* (longest waiting first) in ⚙ Settings.
 
 ## Notes
 Notes and park state are saved to a **secret gist** in your account called `pr-dashboard-notes.json`, so every device sees the same notes. The dashboard creates the gist on the first save and finds it again by that filename. A secret gist is unlisted, but anyone with its URL can read it, so don't put confidential things in notes. You can switch to *This browser only* in ⚙.
