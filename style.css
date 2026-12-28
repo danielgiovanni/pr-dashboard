@@ -72,6 +72,8 @@ button:disabled { opacity: .5; cursor: default; }
 .badge.orange { color: var(--orange); border-color: var(--orange); }
 .badge.green { color: var(--green); border-color: var(--green); }
 .badge.purple { color: var(--purple); border-color: var(--purple); }
+.badge.approved { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+.badge.approved.stale { background: transparent; color: var(--green); }
 .badge.yellow { color: var(--yellow); border-color: var(--yellow); }
 .badge.label { border: none; }
 .note { font-size: 12px; background: var(--chip); border-radius: 6px; padding: 5px 8px; margin: 6px 0 2px; white-space: pre-wrap; word-break: break-word; }

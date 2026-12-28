@@ -86,6 +86,14 @@ function normalize(n, login, sources) {
     lastCommitAt,
     myLastAt,
     myLastState: myLast?.state || null,
+    // Approved = my latest decisive review is an approval (thread replies after it are COMMENTED and don't undo it).
+    myApproved: (() => {
+      const decisive = myReviews.filter((r) => r.state !== 'COMMENTED');
+      const last = decisive[decisive.length - 1];
+      if (last) return last.state === 'APPROVED';
+      return latest.some((r) => r.author?.login === login && r.state === 'APPROVED');
+    })(),
+    myApprovedAt: (() => { const a = myReviews.filter((r) => r.state === 'APPROVED'); return a.length ? ts(a[a.length - 1].submittedAt) : 0; })(),
     requested: sources.has('requested'),
     requestedDirectly: (n.reviewRequests?.nodes || []).some((r) => r?.requestedReviewer?.login === login),
     newCommits,
@@ -422,7 +430,8 @@ if (typeof document !== 'undefined') (function app() {
       reasons.push(`you ${stateText[pr.myLastState] || 'reviewed'} ${ago(pr.myLastAt)}`);
     } else if (col === 'waiting') {
       reasons.push(`You ${stateText[pr.myLastState] || 'reviewed'} ${ago(pr.myLastAt)}`);
-      if (pr.newCommits) badges.push(badge(`${pr.newCommits} commit${pr.newCommits > 1 ? 's' : ''} after your approval`, 'orange'));
+      if (pr.newCommits && !pr.myApproved) badges.push(badge(`${pr.newCommits} new commit${pr.newCommits > 1 ? 's' : ''}`, 'orange'));
+      else if (pr.newCommits) { /* covered by the "You approved · new commits since" badge */ }
       else if (pr.onlyMergesSince) badges.push(badge('branch updated (merge only)'));
       else reasons.push('nothing new');
     } else if (col === 'mine') {
@@ -450,6 +459,10 @@ if (typeof document !== 'undefined') (function app() {
       badges.unshift(badge(`Hidden${pr.hidden.at ? ' ' + ago(ts(pr.hidden.at)) : ''}`));
       if (pr.hidden.activity) badges.unshift(badge('Activity since hidden', 'orange'));
       reasons.unshift(`(${COLS.find((c) => c.id === pr.base).title})`);
+    }
+    if (pr.myApproved && !pr.isMine) {
+      const stale = pr.myApprovedAt && pr.lastCommitAt > pr.myApprovedAt && pr.newCommits;
+      badges.unshift(badge(stale ? '✓ You approved · new commits since' : '✓ You approved', stale ? 'approved stale' : 'approved'));
     }
     for (const l of pr.labels) badges.push(labelChip(l));
 
