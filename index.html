@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://avatars.githubusercontent.com; connect-src https://api.github.com https://gist.githubusercontent.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0d1117">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>PR Dashboard</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+  <header class="topbar">
+    <h1>PR Dashboard</h1>
+    <span id="status" class="status"></span>
+    <div class="actions">
+      <button id="hiddenBtn" type="button" class="desk-only" title="Show or hide the Hidden column">Show hidden</button>
+      <button id="refreshBtn" type="button" title="Refresh">↻ Refresh</button>
+      <button id="settingsBtn" type="button" title="Settings">⚙</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <nav id="tabs" class="tabs" aria-label="Columns"></nav>
+
+  <main id="board" class="board"></main>
+
+  <footer id="legend" class="legend">
+    <span><i class="sw hot"></i>Needs you now: review waiting 2+ days, or your PR has changes requested / failing CI / conflict / threads awaiting your reply</span>
+    <span><i class="sw warm"></i>Re-review: something changed since your review</span>
+    <span><i class="sw good"></i>Your PR is ready to merge</span>
+    <span><i class="sw parked"></i>Parked</span>
+    <span><i class="sw none"></i>No action needed yet</span>
+  </footer>
+
+  <section id="setup" class="setup" hidden>
+    <h2>Set up on this device</h2>
+    <p>Paste a GitHub token. It is stored only in this browser and only sent to <code>api.github.com</code>.</p>
+    <ul>
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained tokens</a> (preferred) — two of them:
+        <ol>
+          <li><strong>PR token:</strong> resource owner = your org, all repositories, read-only Pull requests, Contents, Commit statuses, Actions.</li>
+          <li><strong>Notes token:</strong> resource owner = your personal account, public repositories only, account permission Gists: read &amp; write.</li>
+        </ol>
+      </li>
+      <li>Or a <a href="https://github.com/settings/tokens/new?scopes=repo,read:org,gist&amp;description=PR%20Dashboard" target="_blank" rel="noopener">classic token</a> with <code>repo</code>, <code>read:org</code>, <code>gist</code> — click <em>Configure SSO → Authorize</em> for your org afterwards.</li>
+    </ul>
+    <p>Use separate tokens per device so you can revoke one without affecting the other.</p>
+    <p><button type="button" id="setupBtn" class="primary">Paste tokens…</button> &nbsp; <a href="?demo">or try the demo with fake data →</a></p>
+  </section>
+
+  <dialog id="noteDialog">
+    <form method="dialog" id="noteForm">
+      <h3 id="noteTitle"></h3>
+      <label>Note
+        <textarea id="noteText" rows="4" placeholder="e.g. Waiting for release freeze to end"></textarea>
+      </label>
+      <label class="row"><input type="checkbox" id="noteParked"> Park this PR (hide from action columns)</label>
+      <label>Resume on <small>(optional — comes back automatically on this date)</small>
+        <input type="date" id="noteResume">
+      </label>
+      <div class="quick">
+        <button type="button" data-days="1">Tomorrow</button>
+        <button type="button" data-days="7">+1 week</button>
+        <button type="button" data-eom="1">Next month</button>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="noteDelete" class="danger">Clear note</button>
+        <span class="spacer"></span>
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button type="button" id="noteSave" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" id="settingsForm">
+      <h3>Settings</h3>
+      <label>PR token
+        <input type="password" id="setToken" autocomplete="off" spellcheck="false" placeholder="github_pat_… or ghp_…">
+      </label>
+      <label>Notes token <small>(optional — needed when the token above is a fine-grained token owned by an org)</small>
+        <input type="password" id="setNotesToken" autocomplete="off" spellcheck="false" placeholder="github_pat_… with Gists: read &amp; write">
+      </label>
+      <label>Extra search filter <small>(e.g. <code>org:MY-ORG</code> or <code>repo:owner/name</code>)</small>
+        <input type="text" id="setFilter" spellcheck="false">
+      </label>
+      <label class="row"><input type="checkbox" id="setTeams"> Include review requests sent to my teams</label>
+      <label>Auto-park PRs with labels matching <small>(regex, case-insensitive)</small>
+        <input type="text" id="setParkLabels" spellcheck="false">
+      </label>
+      <label>Notes storage
+        <select id="setNotes">
+          <option value="gist">Secret gist (syncs across devices)</option>
+          <option value="local">This browser only</option>
+        </select>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="setForget" class="danger">Forget token on this device</button>
+        <span class="spacer"></span>
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button type="button" id="setSave" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js?v=5"></script>
+</body>
+</html>
