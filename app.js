@@ -249,7 +249,7 @@ if (typeof document !== 'undefined') (function app() {
   const $ = (id) => document.getElementById(id);
 
   let settings = { ...DEFAULTS, ...readJSON(LS.settings, {}) };
-  const st = { login: null, prs: [], notes: {}, lastFetch: 0, loading: false, warnings: [], tab: localStorage.getItem(LS.tab) || 'review', editing: null, showHidden: localStorage.getItem(LS.showHidden) === '1' };
+  const st = { login: null, prs: [], notes: {}, lastFetch: 0, loading: false, pending: [], warnings: [], tab: localStorage.getItem(LS.tab) || 'review', editing: null, showHidden: localStorage.getItem(LS.showHidden) === '1' };
 
   function readJSON(k, fb) { try { return JSON.parse(localStorage.getItem(k)) ?? fb; } catch { return fb; } }
   function writeJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
@@ -341,7 +341,7 @@ if (typeof document !== 'undefined') (function app() {
     if (st.loading) return;
     if (!DEMO && !settings.token) { showSetup(true); return; }
     showSetup(false);
-    st.loading = true; st.warnings = []; setBanner(''); renderStatus();
+    st.loading = true; st.warnings = []; st.pending = DEMO ? ['PRs'] : ['PRs', 'notes']; setBanner(''); renderStatus();
     try {
       if (DEMO) {
         const demo = demoData();
@@ -351,9 +351,10 @@ if (typeof document !== 'undefined') (function app() {
         st.notes = await notesStore.load();
       } else {
         if (!st.login) st.login = (await gh('/user')).login;
+        const done = (what) => (v) => { st.pending = st.pending.filter((x) => x !== what); renderStatus(); return v; };
         const [res, notes] = await Promise.all([
-          graphql(QUERY, { ...searchQueries(st.login, settings), login: st.login }),
-          notesStore.load().catch((e) => { st.warnings.push(`Notes could not be loaded (${e.message}).\nAdd a Notes token in ⚙ Settings (fine-grained, owner = your personal account, Gists: read & write), or set Notes storage to "This browser only".`); return st.notes; }),
+          graphql(QUERY, { ...searchQueries(st.login, settings), login: st.login }).then(done('PRs')),
+          notesStore.load().catch((e) => { st.warnings.push(`Notes could not be loaded (${e.message}).\nAdd a Notes token in ⚙ Settings (fine-grained, owner = your personal account, Gists: read & write), or set Notes storage to "This browser only".`); return st.notes; }).then(done('notes')),
         ]);
         st.notes = notes;
         st.prs = mergeResults(res.data, st.login);
@@ -368,7 +369,7 @@ if (typeof document !== 'undefined') (function app() {
       if (e.status === 401) { setBanner('Token rejected (401). It may be expired or revoked — open ⚙ Settings to paste a new one.', true); }
       else setBanner(`Could not load PRs: ${e.message}`, true);
     } finally {
-      st.loading = false;
+      st.loading = false; st.pending = [];
       render();
     }
   }
@@ -500,7 +501,7 @@ if (typeof document !== 'undefined') (function app() {
       const deskOff = c.id === 'hidden' && !st.showHidden;
       board.append(h('section', { class: `col ${st.tab === c.id ? 'active' : ''} ${deskOff ? 'desk-off' : ''}`, 'data-col': c.id },
         h('div', { class: 'col-head' }, h('h2', {}, c.title), h('span', { class: 'count' }, list.length), c.hint ? h('span', { class: 'hint' }, c.hint) : null),
-        list.length ? list.map(card) : h('div', { class: 'empty' }, st.loading && !st.lastFetch ? 'Loading…' : 'Nothing here 🎉')));
+        list.length ? list.map(card) : (st.loading && !st.lastFetch ? h('div', { class: 'empty' }, h('span', { class: 'spinner' }), 'Loading…') : h('div', { class: 'empty' }, 'Nothing here 🎉'))));
       tabs.append(h('button', { type: 'button', class: st.tab === c.id ? 'active' : '', onclick: () => { st.tab = c.id; localStorage.setItem(LS.tab, c.id); render(); window.scrollTo(0, 0); } },
         c.short, h('span', { class: 'n' }, list.length)));
     }
@@ -513,9 +514,10 @@ if (typeof document !== 'undefined') (function app() {
     const parts = [];
     if (DEMO) parts.push('Demo data');
     else if (st.login) parts.push(`@${st.login}`);
-    parts.push(st.loading ? 'Refreshing…' : st.lastFetch ? `Updated ${ago(st.lastFetch)}` : '');
+    parts.push(st.loading ? `Loading ${st.pending.length ? st.pending.join(' & ') : 'PRs'}…` : st.lastFetch ? `Updated ${ago(st.lastFetch)}` : '');
     $('status').textContent = parts.filter(Boolean).join(' · ');
     $('refreshBtn').disabled = st.loading;
+    $('spinner').hidden = !st.loading; $('progress').hidden = !st.loading;
   }
   function setBanner(text, isError) {
     const b = $('banner');
