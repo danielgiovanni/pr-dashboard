@@ -4,7 +4,7 @@
 const API = 'https://api.github.com';
 const NOTES_FILE = 'pr-dashboard-notes.json';
 const LS = { showHidden: 'prdash.showHidden', settings: 'prdash.settings', notes: 'prdash.notes', gistId: 'prdash.gistId', cache: 'prdash.cache', tab: 'prdash.tab' };
-const DEFAULTS = { token: '', notesToken: '', filter: '', includeTeams: false, parkLabels: 'on-hold|freeze|blocked|do not merge', notesSync: 'gist', sort: 'updated', refreshMin: 5 };
+const DEFAULTS = { token: '', notesToken: '', filter: '', includeTeams: false, parkLabels: 'on-hold|freeze|blocked|do not merge', notesSync: 'gist', sort: 'updated' };
 
 const COLS = [
   { id: 'review',   title: 'Needs review',      short: 'Review',    hint: 'not reviewed yet' },
@@ -386,6 +386,12 @@ if (typeof document !== 'undefined') (function app() {
     for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
     return el;
   }
+  function refreshedAt(t) {
+    const d = new Date(t), now = new Date();
+    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const day = d.toDateString() === now.toDateString() ? '' : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} `;
+    return `${day}${time} (${ago(t)})`;
+  }
   function ago(t) {
     if (!t) return '';
     const s = (Date.now() - t) / 1000;
@@ -517,7 +523,7 @@ if (typeof document !== 'undefined') (function app() {
     const parts = [];
     if (DEMO) parts.push('Demo data');
     else if (st.login) parts.push(`@${st.login}`);
-    parts.push(st.loading ? `Loading ${st.pending.length ? st.pending.join(' & ') : 'PRs'}…` : st.lastFetch ? `Updated ${ago(st.lastFetch)}` : '');
+    parts.push(st.loading ? `Loading ${st.pending.length ? st.pending.join(' & ') : 'PRs'}…` : st.lastFetch ? `Last refreshed ${refreshedAt(st.lastFetch)}` : '');
     $('status').textContent = parts.filter(Boolean).join(' · ');
     $('refreshBtn').disabled = st.loading;
     $('spinner').hidden = !st.loading; $('progress').hidden = !st.loading;
@@ -618,7 +624,8 @@ if (typeof document !== 'undefined') (function app() {
   render();
   if (!DEMO && !settings.token) showSetup(true); else refresh();
 
-  setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - st.lastFetch > settings.refreshMin * 60e3) refresh(); }, 30e3);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - st.lastFetch > 60e3) refresh(); });
+  // No auto-refresh: data loads when the page opens and when you press Refresh.
+  // The "Last refreshed" time keeps ticking so you can tell how old the data is.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renderStatus(); });
   setInterval(renderStatus, 30e3);
 })();

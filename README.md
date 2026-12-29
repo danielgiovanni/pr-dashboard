@@ -37,4 +37,4 @@ The tokens stay in that browser's `localStorage` and are sent only to `api.githu
 Push these files to a repo, then go to *Settings → Pages → Deploy from a branch → `main` / root*. The code has no secrets or org names in it, so a public repo is fine.
 
 ## Refresh
-Refreshes every 5 minutes while the tab is visible and whenever you switch back to it. One refresh costs about 1 GraphQL request (around 100 of your 5,000 points per hour).
+Loads when you open the page and when you press **Refresh**; there is no auto-refresh. The top bar shows when it was last refreshed. One refresh costs about 1 GraphQL request (around 100 of your 5,000 points per hour).
