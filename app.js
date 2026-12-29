@@ -249,7 +249,7 @@ if (typeof document !== 'undefined') (function app() {
   const $ = (id) => document.getElementById(id);
 
   let settings = { ...DEFAULTS, ...readJSON(LS.settings, {}) };
-  const st = { login: null, prs: [], notes: {}, lastFetch: 0, loading: false, pending: [], warnings: [], tab: localStorage.getItem(LS.tab) || 'review', editing: null, showHidden: localStorage.getItem(LS.showHidden) === '1' };
+  const st = { login: null, prs: [], notes: {}, lastFetch: 0, loading: false, ready: false, pending: [], warnings: [], tab: localStorage.getItem(LS.tab) || 'review', editing: null, showHidden: localStorage.getItem(LS.showHidden) === '1' };
 
   function readJSON(k, fb) { try { return JSON.parse(localStorage.getItem(k)) ?? fb; } catch { return fb; } }
   function writeJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
@@ -369,7 +369,7 @@ if (typeof document !== 'undefined') (function app() {
       if (e.status === 401) { setBanner('Token rejected (401). It may be expired or revoked — open ⚙ Settings to paste a new one.', true); }
       else setBanner(`Could not load PRs: ${e.message}`, true);
     } finally {
-      st.loading = false; st.pending = [];
+      st.loading = false; st.pending = []; st.ready = true;
       render();
     }
   }
@@ -490,7 +490,10 @@ if (typeof document !== 'undefined') (function app() {
   }
 
   function render() {
-    const cols = categorize(st.prs, st.notes, settings);
+    // Until this page's first load finishes, the cached PRs may not match your current notes
+    // (e.g. PRs you hid on another device), so show a loading state instead of stale cards.
+    const cols = st.ready ? categorize(st.prs, st.notes, settings) : Object.fromEntries(COLS.map((c) => [c.id, []]));
+    const count = (list) => (st.ready ? list.length : '…');
     const board = $('board');
     const tabs = $('tabs');
     board.replaceChildren();
@@ -500,12 +503,12 @@ if (typeof document !== 'undefined') (function app() {
       const list = cols[c.id];
       const deskOff = c.id === 'hidden' && !st.showHidden;
       board.append(h('section', { class: `col ${st.tab === c.id ? 'active' : ''} ${deskOff ? 'desk-off' : ''}`, 'data-col': c.id },
-        h('div', { class: 'col-head' }, h('h2', {}, c.title), h('span', { class: 'count' }, list.length), c.hint ? h('span', { class: 'hint' }, c.hint) : null),
-        list.length ? list.map(card) : (st.loading && !st.lastFetch ? h('div', { class: 'empty' }, h('span', { class: 'spinner' }), 'Loading…') : h('div', { class: 'empty' }, 'Nothing here 🎉'))));
+        h('div', { class: 'col-head' }, h('h2', {}, c.title), h('span', { class: 'count' }, count(list)), c.hint ? h('span', { class: 'hint' }, c.hint) : null),
+        list.length ? list.map(card) : (!st.ready ? h('div', { class: 'empty' }, h('span', { class: 'spinner' }), 'Loading…') : h('div', { class: 'empty' }, 'Nothing here 🎉'))));
       tabs.append(h('button', { type: 'button', class: st.tab === c.id ? 'active' : '', onclick: () => { st.tab = c.id; localStorage.setItem(LS.tab, c.id); render(); window.scrollTo(0, 0); } },
-        c.short, h('span', { class: 'n' }, list.length)));
+        c.short, h('span', { class: 'n' }, count(list))));
     }
-    $('hiddenBtn').textContent = `${st.showHidden ? 'Hide' : 'Show'} hidden (${cols.hidden.length})`;
+    $('hiddenBtn').textContent = `${st.showHidden ? 'Hide' : 'Show'} hidden (${count(cols.hidden)})`;
     const todo = cols.review.length + cols.rereview.length;
     document.title = `${todo ? `(${todo}) ` : ''}PR Dashboard${DEMO ? ' — demo' : ''}`;
     renderStatus();
